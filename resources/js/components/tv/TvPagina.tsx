@@ -1,6 +1,7 @@
 import TvCardDestaque from '@/components/tv/TvCardDestaque';
 import TvCardItem from '@/components/tv/TvCardItem';
 import { formatarPrecoTv, type EstiloTv, type ProdutoNaTv, type TvPagina as TvPaginaDados } from '@/components/tv/temas';
+import { useRolagemAutomatica } from '@/hooks/use-rolagem-automatica';
 import { ImageIcon, Star } from 'lucide-react';
 import QRCode from 'react-qr-code';
 
@@ -72,9 +73,10 @@ function FotoOuEspaco({ url, estilo, className = '' }: { url: string | null; est
 function DestaquesGrade({ pagina, nomeBoard, estilo }: LayoutProps<'destaques_grade'>) {
     const colunasDestaque = Math.min(Math.max(pagina.destaques.length, 1), 3);
     const colunasItens = pagina.itens.length > 9 ? 4 : 3;
+    const rolagem = useRolagemAutomatica<HTMLElement>();
 
     return (
-        <main className="flex size-full flex-col gap-[1.25cqw] px-[3.75cqw] py-[2.5cqw]">
+        <main ref={rolagem} className="flex size-full flex-col gap-[1.25cqw] overflow-hidden px-[3.75cqw] py-[2.5cqw]">
             <Cabecalho nomeBoard={nomeBoard} estilo={estilo} />
 
             {pagina.destaques.length ? (
@@ -121,8 +123,10 @@ function LinhaDeProduto({ produto, estilo }: { produto: ProdutoNaTv; estilo: Est
 }
 
 function Categoria({ pagina, nomeBoard, estilo }: LayoutProps<'categoria'>) {
+    const rolagem = useRolagemAutomatica<HTMLElement>();
+
     return (
-        <main className="flex size-full flex-col gap-[1.1cqw] px-[3.75cqw] py-[2.5cqw]">
+        <main ref={rolagem} className="flex size-full flex-col gap-[1.1cqw] overflow-hidden px-[3.75cqw] py-[2.5cqw]">
             <Cabecalho nomeBoard={nomeBoard} estilo={estilo} />
             {pagina.titulo ? (
                 <h2 className={`mt-[0.8cqw] text-[5cqw] leading-none font-bold tracking-tight ${estilo.precoCard}`}>{pagina.titulo}</h2>
@@ -137,10 +141,12 @@ function Categoria({ pagina, nomeBoard, estilo }: LayoutProps<'categoria'>) {
 }
 
 function ImagemLista({ pagina, nomeBoard, estilo }: LayoutProps<'imagem_lista'>) {
+    const rolagem = useRolagemAutomatica<HTMLDivElement>();
+
     return (
         <main className="flex size-full">
             <img src={pagina.imagem_url} alt="" className="h-full w-[46%] shrink-0 object-cover" />
-            <div className="flex min-w-0 flex-1 flex-col gap-[1.1cqw] px-[3.75cqw] pt-[3.1cqw] pb-[3.75cqw]">
+            <div ref={rolagem} className="flex min-w-0 flex-1 flex-col gap-[1.1cqw] overflow-hidden px-[3.75cqw] pt-[3.1cqw] pb-[3.75cqw]">
                 <NomeDoBoard nomeBoard={nomeBoard} estilo={estilo} />
                 {pagina.titulo ? (
                     <h2 className={`text-[4.5cqw] leading-none font-bold tracking-tight ${estilo.precoCard}`}>{pagina.titulo}</h2>
@@ -157,8 +163,10 @@ function ImagemLista({ pagina, nomeBoard, estilo }: LayoutProps<'imagem_lista'>)
 }
 
 function Aviso({ pagina, nomeBoard, estilo }: LayoutProps<'aviso'>) {
+    const rolagem = useRolagemAutomatica<HTMLElement>();
+
     return (
-        <main className="flex size-full flex-col px-[3.75cqw] pt-[2.5cqw] pb-[3.75cqw]">
+        <main ref={rolagem} className="flex size-full flex-col overflow-hidden px-[3.75cqw] pt-[2.5cqw] pb-[3.75cqw]">
             <NomeDoBoard nomeBoard={nomeBoard} estilo={estilo} />
             <div className="flex flex-1 items-center gap-[5.6cqw]">
                 <div className="flex min-w-0 flex-1 flex-col gap-[1.7cqw]">
@@ -182,12 +190,13 @@ function Aviso({ pagina, nomeBoard, estilo }: LayoutProps<'aviso'>) {
 }
 
 function ProdutoDestaque({ pagina, nomeBoard, estilo }: LayoutProps<'produto_destaque'>) {
+    const rolagem = useRolagemAutomatica<HTMLDivElement>();
     const foto = <FotoOuEspaco url={pagina.produto.foto_url} estilo={estilo} className="h-full w-[46%] shrink-0" />;
 
     return (
         <main className="flex size-full">
             {pagina.foto_posicao === 'esquerda' ? foto : null}
-            <div className="flex min-w-0 flex-1 flex-col px-[3.75cqw] pt-[3.1cqw] pb-[4.4cqw]">
+            <div ref={rolagem} className="flex min-w-0 flex-1 flex-col overflow-hidden px-[3.75cqw] pt-[3.1cqw] pb-[4.4cqw]">
                 <NomeDoBoard nomeBoard={nomeBoard} estilo={estilo} />
                 <div className="flex flex-1 flex-col justify-center gap-[1.6cqw]">
                     {pagina.selo ? (
