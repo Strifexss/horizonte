@@ -24,7 +24,7 @@ interface VendaRepositoryInterface extends AbstractRepositoryInterface
     public function findDaEmpresa(int $id): Venda;
 
     /**
-     * @param  list<array{produto_id: int, quantidade: float, valor_unitario: float, valor_total: float}>  $itens
+     * @param  list<array{produto_id: int, quantidade: float, valor_unitario: float, valor_total: float, desconto: float, desconto_rateado: float}>  $itens
      */
     public function substituirItens(Venda $venda, array $itens): void;
 

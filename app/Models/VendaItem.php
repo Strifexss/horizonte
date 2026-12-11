@@ -21,6 +21,8 @@ class VendaItem extends Model
         'quantidade',
         'valor_unitario',
         'valor_total',
+        'desconto',
+        'desconto_rateado',
     ];
 
     /**
@@ -35,6 +37,8 @@ class VendaItem extends Model
             'quantidade' => 'decimal:3',
             'valor_unitario' => 'decimal:2',
             'valor_total' => 'decimal:2',
+            'desconto' => 'decimal:2',
+            'desconto_rateado' => 'decimal:2',
         ];
     }
 

@@ -5,14 +5,19 @@ export type VendaResumoLinha = {
     nome: string;
     quantidade: number;
     valorTotal: number;
+    desconto?: number;
 };
 
 type Props = {
     linhas: VendaResumoLinha[];
     total: number;
+    /** Desconto da venda (rateado entre os itens), em valor. */
+    descontoVenda?: number;
 };
 
-export default function VendaResumo({ linhas, total }: Props) {
+export default function VendaResumo({ linhas, total, descontoVenda = 0 }: Props) {
+    const subtotal = linhas.reduce((soma, linha) => soma + linha.valorTotal, 0);
+    const descontoItens = linhas.reduce((soma, linha) => soma + (linha.desconto ?? 0), 0);
     return (
         <div className="flex flex-col gap-3">
             {linhas.length > 0 ? (
@@ -23,13 +28,29 @@ export default function VendaResumo({ linhas, total }: Props) {
                                 <span className="truncate text-slate-600 dark:text-slate-300">
                                     {linha.nome} × {formatQuantidade(linha.quantidade)}
                                 </span>
-                                <span className="shrink-0 font-semibold text-green-600">{formatCurrency(linha.valorTotal)}</span>
+                                <span className="shrink-0 font-semibold text-green-600">
+                                    {formatCurrency(linha.valorTotal - (linha.desconto ?? 0))}
+                                </span>
                             </li>
                         ))}
                     </ul>
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 font-semibold dark:border-slate-700">
-                        <span>Subtotal</span>
-                        <span>{formatCurrency(total)}</span>
+                    <div className="mt-3 flex flex-col gap-1 border-t border-slate-200 pt-3 dark:border-slate-700">
+                        <div className="flex items-center justify-between">
+                            <span>Subtotal</span>
+                            <span>{formatCurrency(subtotal)}</span>
+                        </div>
+                        {descontoItens > 0 ? (
+                            <div className="flex items-center justify-between text-red-600">
+                                <span>Desconto nos itens</span>
+                                <span>−{formatCurrency(descontoItens)}</span>
+                            </div>
+                        ) : null}
+                        {descontoVenda > 0 ? (
+                            <div className="flex items-center justify-between text-red-600">
+                                <span>Desconto da venda</span>
+                                <span>−{formatCurrency(descontoVenda)}</span>
+                            </div>
+                        ) : null}
                     </div>
                 </div>
             ) : null}

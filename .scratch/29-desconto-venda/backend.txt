@@ -1,0 +1,4 @@
+Backend — desconto na venda e no item
+Arquivos PHP: migration 2026_12_11_160000_add_desconto_to_venda_e_venda_item, app/Models/Venda.php, app/Models/VendaItem.php, app/DTO/VendaDTO.php, app/Http/Requests/StoreVendaRequest.php, app/Services/VendasService.php (tetos + rateio em centavos, maior resto), app/Http/Resources/VendaResource.php, app/Repositories/VendaRepository.php (ranking líquido), app/Repositories/Interfaces/VendaRepositoryInterface.php.
+persistencia: real
+leituras: real

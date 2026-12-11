@@ -96,6 +96,10 @@ _Avoid_: Comprador, usuário
 Produto, quantidade e valor unitário gravados na Venda; não mudam se o produto mudar depois.
 _Avoid_: Linha, produto da venda
 
+**Desconto**:
+Redução do valor da Venda, dada num Item da venda ou na Venda inteira — neste caso é rateada entre os itens, proporcional ao subtotal de cada um já líquido do desconto do item. Digitado em percentual ou valor, só o valor fica gravado. O total da Venda é sempre o líquido.
+_Avoid_: Abatimento, promoção
+
 **Pagamento da venda**:
 Parte do total da Venda recebida por uma Forma de pagamento. No fechamento, cada um vira uma receita.
 _Avoid_: Parcela (parcela é do financeiro)

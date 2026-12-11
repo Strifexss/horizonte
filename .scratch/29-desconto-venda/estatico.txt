@@ -1,0 +1,4 @@
+Hardening estático (2026-12-11)
+- composer check (Pint --test + Pest completa): 382 passed (3599 assertions).
+- npm run check (lint:check + lint:typed + types + quality:verify + build): passou, bundle gerado.
+- Sem enfraquecer validação/teste/lint. Isolamento por Empresa: nenhuma consulta nova; rateio sobre itens já validados da Empresa.
