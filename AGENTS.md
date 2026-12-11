@@ -21,6 +21,8 @@ Comandos PHP rodam dentro do container `laravel_app`, porque a máquina local n�
 ## Acordos de trabalho
 
 - Todo pedido que muda o repositório, inclusive ajuste pequeno ou incremental, começa pela skill `fluxo-harness` (intake → critério de aceite → implementação → checks e revisão → documentação → entrega). Os acordos abaixo são o que ela aplica.
+- O `fluxo-harness` é a porta de entrada e a trilha **Leve**. Feature ou correção com regra segue a trilha **Padrão** da skill `harness-horizonte` (Architect → Spec → Coder → Hardening estático → teste em tela → Entrega → Limpeza, com artefato e gate por fase em `.scratch/<issue>-<demanda>/`); dinheiro, Empresa/isolamento, autenticação, Painel Administrativo, upload ou tela nova grande seguem a trilha **Completa**, com todas as fases e revisão independente.
+- **Teste em tela é obrigatório em todas as trilhas** — Leve, Padrão e Completa. O que muda é a profundidade: ação alterada conferida na tela (Leve), roteiro inteiro do critério de aceite (Padrão), roteiro mais handoffs no destino e persistência conferida (Completa). Mudança de backend que alimenta uma tela testa a tela consumidora. Só fica sem teste em tela o que comprovadamente não tem superfície visual, com a dispensa registrada na entrega.
 - Leia instruções e código relevante antes de editar; separe fato observado, suposição e decisão.
 - Defina critério de aceite e o comando que prova antes de implementar. Correção de bug começa reproduzindo e termina com teste de regressão quando viável.
 - Menor mudança completa; reuse padrões, componentes e dependências existentes. Não enfraqueça validação, autorização, testes ou regras de lint para passar um check.

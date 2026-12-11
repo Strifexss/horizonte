@@ -18,6 +18,18 @@
 
 O CI (`.github/workflows/lint.yml` e `tests.yml`) roda em push e PR para `master` e `feature`, sem passos que reescrevem arquivos.
 
+## Teste em tela obrigatório
+
+Teste em tela é gate de fechamento em **todas** as trilhas do harness (Leve, Padrão e Completa, na skill `harness-horizonte`): nenhuma demanda fecha sem a tela aberta no navegador local e o fluxo executado. Teste automatizado prova a regra; só a tela prova que o usuário completa o fluxo e que o dado gravado aparece onde deve. O que muda por trilha é a profundidade:
+
+| Trilha | Profundidade do teste em tela |
+|---|---|
+| Leve | Tela afetada em desktop (1280 px) e celular (390 px), ação alterada executada, console sem erros, prints entregues |
+| Padrão | Roteiro inteiro do critério de aceite, incluindo estados vazio, erro e sucesso citados |
+| Completa | Roteiro inteiro, mais handoffs conferidos na tela destino hidratada, persistência conferida em listagem e no banco local, e modal/picker aberto com linhas reais |
+
+Mudança de backend que alimenta uma tela testa a tela consumidora. Só fica sem teste em tela o que comprovadamente não tem superfície visual (documentação, configuração sem efeito em tela), e a dispensa é registrada na entrega com o motivo — nunca silenciosa. Sem o app rodando, renderize a tela isolada e registre que a verificação não foi no app real; na trilha Completa, isso não fecha a demanda.
+
 ## Verificação visual (Playwright)
 
 Prepara o app local e o usuário de teste (idempotente), depois sobe o servidor:
