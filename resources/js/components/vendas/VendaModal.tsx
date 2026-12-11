@@ -13,6 +13,7 @@ import {
     formatQuantidade,
     novaChave,
     parseQuantidade,
+    subtotalItemCentavos,
     type ProdutoParaVenda,
     type Venda,
     type VendaItemRascunho,
@@ -21,6 +22,7 @@ import {
 } from '@/components/vendas/types';
 import VendaCatalogoMobile from '@/components/vendas/VendaCatalogoMobile';
 import VendaClienteCampo from '@/components/vendas/VendaClienteCampo';
+import VendaDescontoCampo from '@/components/vendas/VendaDescontoCampo';
 import VendaCorrecaoModal, { pendenciasDaVenda, temPendencias, type CorrecaoDaVenda } from '@/components/vendas/VendaCorrecaoModal';
 import VendaItensEditor from '@/components/vendas/VendaItensEditor';
 import VendaItensRecolhiveis from '@/components/vendas/VendaItensRecolhiveis';
@@ -34,6 +36,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 type VendaFormData = {
     cliente: VendaNamed;
     itens: VendaItemRascunho[];
+    /** Desconto da venda em valor; rateado entre os itens ao salvar. */
+    desconto: number | null;
     pagamentos: VendaPagamentoRascunho[];
     observacao: string;
 };
@@ -52,7 +56,7 @@ type Props = {
 
 function rascunhoDaVenda(venda: Venda | null, clientePadrao: VendaNamed): VendaFormData {
     if (!venda) {
-        return { cliente: clientePadrao, itens: [], pagamentos: [], observacao: '' };
+        return { cliente: clientePadrao, itens: [], desconto: null, pagamentos: [], observacao: '' };
     }
 
     return {
@@ -62,7 +66,9 @@ function rascunhoDaVenda(venda: Venda | null, clientePadrao: VendaNamed): VendaF
             produto: { id: item.produto_id, nome: item.produto?.nome ?? `Produto #${item.produto_id}` },
             quantidade: item.quantidade,
             valor_unitario: Number(item.valor_unitario),
+            desconto: Number(item.desconto) || null,
         })),
+        desconto: Number(venda.desconto) || null,
         pagamentos: venda.pagamentos.map((pagamento) => ({
             chave: novaChave(),
             forma_pagamento_id: pagamento.forma_pagamento_id,
@@ -83,6 +89,7 @@ function VendaSomenteLeitura({ venda }: { venda: Venda }) {
         nome: item.produto?.nome ?? `Produto #${item.produto_id}`,
         quantidade: parseQuantidade(item.quantidade),
         valorTotal: Number(item.valor_total),
+        desconto: Number(item.desconto),
     }));
 
     return (
@@ -91,7 +98,7 @@ function VendaSomenteLeitura({ venda }: { venda: Venda }) {
                 <span className="text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-200">Cliente</span>
                 <span className="font-medium">{venda.cliente?.nome ?? '—'}</span>
             </div>
-            <VendaResumo linhas={linhas} total={Number(venda.total)} />
+            <VendaResumo linhas={linhas} total={Number(venda.total)} descontoVenda={Number(venda.desconto)} />
             <div className="flex flex-col gap-2">
                 <span className="text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-200">Pagamentos</span>
                 {venda.pagamentos.length === 0 ? (
@@ -156,15 +163,21 @@ export default function VendaModal({
             chave: item.chave,
             nome: item.produto.nome,
             quantidade,
-            valorTotal: emCentavos(quantidade * (item.valor_unitario ?? 0)) / 100,
+            valorTotal: subtotalItemCentavos(quantidade, item.valor_unitario ?? 0) / 100,
+            desconto: item.desconto ?? 0,
         };
     });
-    const totalCentavos = somaEmCentavos(linhas.map((linha) => linha.valorTotal));
+    const subtotalLiquidoCentavos = somaEmCentavos(linhas.map((linha) => linha.valorTotal - (linha.desconto ?? 0)));
+    const descontoVendaCentavos = emCentavos(data.desconto ?? 0);
+    const descontoInvalido =
+        descontoVendaCentavos > subtotalLiquidoCentavos ||
+        data.itens.some((item, indice) => emCentavos(item.desconto ?? 0) > emCentavos(linhas[indice].valorTotal));
+    const totalCentavos = Math.max(0, subtotalLiquidoCentavos - descontoVendaCentavos);
     const total = totalCentavos / 100;
     const totalPagoCentavos = somaEmCentavos(data.pagamentos.map((pagamento) => pagamento.valor ?? 0));
     const unidades = linhas.reduce((soma, linha) => soma + linha.quantidade, 0);
-    const fechaVenda = totalCentavos > 0 && totalPagoCentavos === totalCentavos;
-    const precisaConta = Boolean(erros.conta) || (!possuiConta && fechaVenda);
+    const fechaVenda = data.itens.length > 0 && totalPagoCentavos === totalCentavos;
+    const precisaConta = Boolean(erros.conta) || (!possuiConta && fechaVenda && totalCentavos > 0);
 
     useEffect(() => {
         setData((atual) => {
@@ -182,15 +195,19 @@ export default function VendaModal({
             cliente_id: atual.cliente.id,
             observacao: atual.observacao.trim() || null,
             atualizar_preco_produto_ids: precosParaCadastro.current,
+            desconto: atual.desconto ?? 0,
             itens: atual.itens.map((item) => ({
                 produto_id: item.produto.id,
                 quantidade: parseQuantidade(item.quantidade),
                 valor_unitario: item.valor_unitario ?? 0,
+                desconto: item.desconto ?? 0,
             })),
-            pagamentos: atual.pagamentos.map((pagamento) => ({
-                forma_pagamento_id: pagamento.forma_pagamento_id,
-                valor: pagamento.valor ?? 0,
-            })),
+            pagamentos: atual.pagamentos
+                .filter((pagamento) => (pagamento.valor ?? 0) > 0)
+                .map((pagamento) => ({
+                    forma_pagamento_id: pagamento.forma_pagamento_id,
+                    valor: pagamento.valor ?? 0,
+                })),
         }));
 
         const options = {
@@ -217,7 +234,7 @@ export default function VendaModal({
     function submit(e: FormEvent): void {
         e.preventDefault();
 
-        if (!possuiConta && fechaVenda) {
+        if (!possuiConta && fechaVenda && totalCentavos > 0) {
             setContaFormOpen(true);
             return;
         }
@@ -246,7 +263,7 @@ export default function VendaModal({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [enviarAposCorrecao, data]);
 
-    const podeSalvar = !processing && data.itens.length > 0 && totalPagoCentavos <= totalCentavos;
+    const podeSalvar = !processing && data.itens.length > 0 && !descontoInvalido && totalPagoCentavos <= totalCentavos;
 
     /** Enter fora de campos de texto (ex.: após clicar numa forma de pagamento) salva a venda. */
     function salvarComEnter(e: KeyboardEvent<HTMLFormElement>): void {
@@ -265,7 +282,7 @@ export default function VendaModal({
         : 'Busque, adicione e finalize rápido';
     const descricao = isMobile && !somenteLeitura ? (etapa === 1 ? 'Etapa 1 de 2 · Produtos' : 'Etapa 2 de 2 · Pagamento') : descricaoBase;
     const resumoQuantidade = `${data.itens.length} ${data.itens.length === 1 ? 'item' : 'itens'} • ${formatQuantidade(unidades)} unid.`;
-    const botaoSalvarDesabilitado = data.itens.length === 0 || totalPagoCentavos > totalCentavos;
+    const botaoSalvarDesabilitado = data.itens.length === 0 || descontoInvalido || totalPagoCentavos > totalCentavos;
 
     const campoCliente = (
         <VendaClienteCampo
@@ -275,6 +292,25 @@ export default function VendaModal({
             error={erros.cliente_id}
             disabled={processing}
         />
+    );
+
+    const campoDescontoVenda = (
+        <div className="grid gap-2">
+            <span className="text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-200">Desconto da venda</span>
+            <VendaDescontoCampo
+                label="Desconto da venda"
+                baseCentavos={subtotalLiquidoCentavos}
+                valor={data.desconto}
+                onChange={(desconto) => setData('desconto', desconto)}
+                disabled={processing}
+            />
+            <InputError
+                message={
+                    erros.desconto ??
+                    (descontoInvalido ? 'O desconto não pode ser maior que o subtotal dos itens.' : undefined)
+                }
+            />
+        </div>
     );
 
     const campoPagamentos = (
@@ -352,8 +388,14 @@ export default function VendaModal({
                     <div className="bg-background flex flex-col gap-1 rounded-lg border px-4 py-3">
                         <span className="text-xs font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">Total da venda</span>
                         <span className="text-3xl font-bold">{formatCurrency(total)}</span>
-                        <span className="text-muted-foreground text-xs">{resumoQuantidade}</span>
+                        <span className="text-muted-foreground text-xs">
+                            {resumoQuantidade}
+                            {descontoVendaCentavos > 0 || linhas.some((linha) => (linha.desconto ?? 0) > 0)
+                                ? ` · subtotal ${formatCurrency((subtotalLiquidoCentavos + descontoVendaCentavos + somaEmCentavos(linhas.map((linha) => linha.desconto ?? 0))) / 100)}`
+                                : ''}
+                        </span>
                     </div>
+                    {campoDescontoVenda}
                     {campoPagamentos}
                     {avisoConta}
                     {campoObservacao}
@@ -410,7 +452,8 @@ export default function VendaModal({
                             somenteLinhas
                         />
                     </VendaItensRecolhiveis>
-                    <VendaResumo linhas={[]} total={total} />
+                    <VendaResumo linhas={linhas} total={total} descontoVenda={data.desconto ?? 0} />
+                    {campoDescontoVenda}
                     {campoPagamentos}
                     {avisoConta}
                     {campoObservacao}

@@ -18,6 +18,8 @@ export type VendaItem = {
     quantidade: string;
     valor_unitario: string;
     valor_total: string;
+    desconto: string;
+    desconto_rateado: string;
 };
 
 export type VendaPagamento = {
@@ -31,6 +33,7 @@ export type Venda = {
     id: number;
     status: VendaStatus;
     total: string;
+    desconto: string;
     total_pago: string;
     data_venda: string | null;
     observacao: string | null;
@@ -67,6 +70,8 @@ export type VendaItemRascunho = {
     produto: VendaNamed;
     quantidade: string;
     valor_unitario: number | null;
+    /** Desconto isolado do item, sempre em valor (percentual convertido na digitação). */
+    desconto: number | null;
 };
 
 /** `acompanhaTotal`: pagamento único criado pelo cartão, que segue o total enquanto não for editado à mão. */
@@ -159,7 +164,12 @@ export function parseQuantidade(value: string): number {
 }
 
 export function emCentavos(value: number): number {
-    return Math.round(value * 100);
+    return Math.round(value * 100 + 1e-6);
+}
+
+/** Subtotal do item em centavos com a mesma conta do backend: quantidade (3 casas) × preço, meio para cima. */
+export function subtotalItemCentavos(quantidade: number, valorUnitario: number): number {
+    return Math.round((Math.round(quantidade * 1000) * emCentavos(valorUnitario)) / 1000);
 }
 
 export function novaChave(): string {

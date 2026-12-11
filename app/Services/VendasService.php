@@ -103,7 +103,19 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
     private function salvar(?Venda $venda, VendaDTO $dto): Venda
     {
         $itens = $this->montarItens($venda, $dto->itens);
-        $totalCentavos = array_sum(array_map(fn (array $item): int => $this->centavos($item['valor_total']), $itens));
+        $subtotalLiquidoCentavos = array_sum(array_map(
+            fn (array $item): int => $this->centavos($item['valor_total']) - $this->centavos($item['desconto']),
+            $itens,
+        ));
+
+        $descontoVendaCentavos = $this->centavos(round($dto->desconto, 2));
+
+        if ($descontoVendaCentavos < 0 || $descontoVendaCentavos > $subtotalLiquidoCentavos) {
+            throw new VendaInvalidaException('desconto', 'O desconto da venda não pode ser maior que o subtotal dos itens.');
+        }
+
+        $itens = $this->ratearDescontoDaVenda($itens, $descontoVendaCentavos, $subtotalLiquidoCentavos);
+        $totalCentavos = $subtotalLiquidoCentavos - $descontoVendaCentavos;
 
         $pagamentos = $this->montarPagamentos($dto->pagamentos);
         $pagoCentavos = array_sum(array_map(fn (array $pagamento): int => $this->centavos($pagamento['valor']), $pagamentos));
@@ -113,16 +125,17 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
         }
 
         $fecha = $pagoCentavos === $totalCentavos;
-        $conta = $fecha ? $this->contaRepository->padraoDaEmpresa((int) Empresa::idDoUsuario($dto->usuario_id)) : null;
+        $conta = $fecha && $totalCentavos > 0 ? $this->contaRepository->padraoDaEmpresa((int) Empresa::idDoUsuario($dto->usuario_id)) : null;
 
-        if ($fecha && $conta === null) {
+        if ($fecha && $totalCentavos > 0 && $conta === null) {
             throw new VendaInvalidaException(VendaInvalidaException::CAMPO_CONTA, 'Cadastre uma conta para fechar a venda.');
         }
 
-        return DB::transaction(function () use ($venda, $dto, $itens, $pagamentos, $totalCentavos, $fecha, $conta): Venda {
+        return DB::transaction(function () use ($venda, $dto, $itens, $pagamentos, $totalCentavos, $descontoVendaCentavos, $fecha, $conta): Venda {
             $dados = [
                 'status' => $fecha ? Venda::STATUS_FECHADA : Venda::STATUS_ABERTA,
                 'total' => $totalCentavos / 100,
+                'desconto' => $descontoVendaCentavos / 100,
                 'observacao' => $dto->observacao,
                 'cliente_id' => $dto->cliente_id ?? Cliente::consumidorId(),
             ];
@@ -142,7 +155,7 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
                 'valor' => $pagamento['valor'],
             ], $pagamentos));
 
-            if ($fecha) {
+            if ($fecha && $conta !== null) {
                 $this->gerarReceitas($venda, $pagamentos, $conta);
             }
 
@@ -153,8 +166,8 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
     /**
      * Junta produtos repetidos numa linha só e grava o valor do item no momento da venda.
      *
-     * @param  list<array{produto_id: int, quantidade: float, valor_unitario: float}>  $itensRecebidos
-     * @return list<array{produto_id: int, quantidade: float, valor_unitario: float, valor_total: float}>
+     * @param  list<array{produto_id: int, quantidade: float, valor_unitario: float, desconto: float}>  $itensRecebidos
+     * @return list<array{produto_id: int, quantidade: float, valor_unitario: float, valor_total: float, desconto: float, desconto_rateado: float}>
      */
     private function montarItens(?Venda $venda, array $itensRecebidos): array
     {
@@ -168,6 +181,7 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
 
             if (isset($porProduto[$produtoId])) {
                 $porProduto[$produtoId]['quantidade'] += $item['quantidade'];
+                $porProduto[$produtoId]['desconto'] += $item['desconto'];
 
                 continue;
             }
@@ -198,12 +212,62 @@ class VendasService extends ServiceAbstract implements VendasServiceInterface
                 throw new VendaInvalidaException('itens', "O total do item {$produto->nome} precisa ser maior que zero.");
             }
 
+            $desconto = round($item['desconto'], 2);
+
+            if ($this->centavos($desconto) < 0 || $this->centavos($desconto) > $this->centavos($valorTotal)) {
+                throw new VendaInvalidaException('desconto', "O desconto do item {$produto->nome} não pode ser maior que o total do item.");
+            }
+
             $itens[] = [
                 'produto_id' => $produtoId,
                 'quantidade' => $quantidade,
                 'valor_unitario' => $valorUnitario,
                 'valor_total' => $valorTotal,
+                'desconto' => $desconto,
+                'desconto_rateado' => 0.0,
             ];
+        }
+
+        return $itens;
+    }
+
+    /**
+     * Rateia o desconto da venda entre os itens, proporcional ao subtotal de cada
+     * item já líquido do desconto isolado. Em centavos, maior resto primeiro,
+     * para a soma do rateio fechar exata com o desconto da venda.
+     *
+     * @param  list<array{valor_total: float, desconto: float, desconto_rateado: float}>  $itens
+     * @return list<array{valor_total: float, desconto: float, desconto_rateado: float}>
+     */
+    private function ratearDescontoDaVenda(array $itens, int $descontoCentavos, int $subtotalLiquidoCentavos): array
+    {
+        if ($descontoCentavos === 0 || $subtotalLiquidoCentavos === 0) {
+            return $itens;
+        }
+
+        $rateios = [];
+        $restos = [];
+        $distribuido = 0;
+
+        foreach ($itens as $indice => $item) {
+            $liquidoCentavos = $this->centavos($item['valor_total']) - $this->centavos($item['desconto']);
+            // bcmath: desconto × líquido estoura int em valores grandes.
+            $exato = bcmul((string) $descontoCentavos, (string) $liquidoCentavos);
+            $rateios[$indice] = (int) bcdiv($exato, (string) $subtotalLiquidoCentavos, 0);
+            $restos[$indice] = bcmod($exato, (string) $subtotalLiquidoCentavos);
+            $distribuido += $rateios[$indice];
+        }
+
+        $faltam = $descontoCentavos - $distribuido;
+        $ordem = array_keys($restos);
+        usort($ordem, fn (int $a, int $b): int => bccomp($restos[$b], $restos[$a]));
+
+        foreach (array_slice($ordem, 0, $faltam) as $indice) {
+            $rateios[$indice]++;
+        }
+
+        foreach ($itens as $indice => $item) {
+            $itens[$indice]['desconto_rateado'] = $rateios[$indice] / 100;
         }
 
         return $itens;

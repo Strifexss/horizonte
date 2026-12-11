@@ -17,8 +17,11 @@ class VendaDTO extends Dto
 
     public ?string $observacao = null;
 
+    /** Desconto da venda em valor (percentual já convertido na tela); rateado entre os itens. */
+    public float $desconto = 0.0;
+
     /**
-     * @var list<array{produto_id: int, quantidade: float, valor_unitario: float}>
+     * @var list<array{produto_id: int, quantidade: float, valor_unitario: float, desconto: float}>
      */
     public array $itens = [];
 
@@ -36,7 +39,10 @@ class VendaDTO extends Dto
             'produto_id' => (int) $item['produto_id'],
             'quantidade' => (float) $item['quantidade'],
             'valor_unitario' => (float) $item['valor_unitario'],
+            'desconto' => (float) ($item['desconto'] ?? 0),
         ], $data['itens'] ?? []));
+
+        $data['desconto'] = (float) ($data['desconto'] ?? 0);
 
         $data['pagamentos'] = array_values(array_map(fn (array $pagamento): array => [
             'forma_pagamento_id' => (int) $pagamento['forma_pagamento_id'],

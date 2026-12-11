@@ -3,7 +3,8 @@ import AsyncSelect from '@/components/ui/AsyncSelect';
 import { Input } from '@/components/ui/input';
 import MoneyInput from '@/components/ui/money-input';
 import { quantidadeTexto, somarProduto } from '@/components/vendas/itensDaVenda';
-import { formatCurrency, parseQuantidade, type ProdutoParaVenda, type ProdutoSugerido, type VendaItemRascunho } from '@/components/vendas/types';
+import { emCentavos, formatCurrency, subtotalItemCentavos, parseQuantidade, type ProdutoParaVenda, type ProdutoSugerido, type VendaItemRascunho } from '@/components/vendas/types';
+import VendaDescontoCampo from '@/components/vendas/VendaDescontoCampo';
 import VendaBuscaProduto from '@/components/vendas/VendaBuscaProduto';
 import { Minus, Plus, Star, X } from 'lucide-react';
 
@@ -33,7 +34,12 @@ function rotuloComCodigo(produto: { nome: string; codigo?: string | null }): str
 }
 
 function erroDaLinha(errors: Props['errors'], index: number): string | undefined {
-    return errors[`itens.${index}.produto_id`] ?? errors[`itens.${index}.quantidade`] ?? errors[`itens.${index}.valor_unitario`];
+    return (
+        errors[`itens.${index}.produto_id`] ??
+        errors[`itens.${index}.quantidade`] ??
+        errors[`itens.${index}.valor_unitario`] ??
+        errors[`itens.${index}.desconto`]
+    );
 }
 
 export default function VendaItensEditor({ itens, onChange, errors, disabled = false, favoritos = [], somenteLinhas = false }: Props) {
@@ -56,14 +62,18 @@ export default function VendaItensEditor({ itens, onChange, errors, disabled = f
                     .filter((item) => item.chave !== linha.chave)
                     .map((item) =>
                         item.chave === outra.chave
-                            ? { ...item, quantidade: quantidadeTexto(parseQuantidade(item.quantidade) + parseQuantidade(linha.quantidade)) }
+                            ? {
+                                  ...item,
+                                  quantidade: quantidadeTexto(parseQuantidade(item.quantidade) + parseQuantidade(linha.quantidade)),
+                                  desconto: (item.desconto ?? 0) + (linha.desconto ?? 0) || null,
+                              }
                             : item,
                     ),
             );
             return;
         }
 
-        atualizar(linha.chave, { produto: { id: produto.id, nome: produto.nome }, valor_unitario: Number(produto.preco_venda) });
+        atualizar(linha.chave, { produto: { id: produto.id, nome: produto.nome }, valor_unitario: Number(produto.preco_venda), desconto: null });
     }
 
     function atualizar(chave: string, patch: Partial<VendaItemRascunho>): void {
@@ -130,6 +140,8 @@ export default function VendaItensEditor({ itens, onChange, errors, disabled = f
 
             {itens.map((item, index) => {
                 const quantidade = parseQuantidade(item.quantidade);
+                const subtotalCentavos = subtotalItemCentavos(quantidade, item.valor_unitario ?? 0);
+                const liquidoCentavos = subtotalCentavos - emCentavos(item.desconto ?? 0);
 
                 return (
                     <div key={item.chave} className="border-sidebar-border/70 rounded-lg border p-2">
@@ -204,7 +216,29 @@ export default function VendaItensEditor({ itens, onChange, errors, disabled = f
                                 />
                             </div>
                         </div>
-                        <InputError message={erroDaLinha(errors, index)} className="mt-1" />
+                        <div className="mt-2 flex min-w-0 items-center gap-2">
+                            <span className="text-muted-foreground shrink-0 text-xs font-semibold tracking-wide uppercase">Desconto</span>
+                            <VendaDescontoCampo
+                                label={`Desconto de ${item.produto.nome}`}
+                                baseCentavos={subtotalCentavos}
+                                valor={item.desconto}
+                                onChange={(desconto) => atualizar(item.chave, { desconto })}
+                                disabled={disabled}
+                                className="min-w-0 flex-1 md:max-w-64"
+                            />
+                            <span className="ml-auto shrink-0 text-sm font-semibold" aria-label={`Total líquido de ${item.produto.nome}`}>
+                                {formatCurrency(liquidoCentavos / 100)}
+                            </span>
+                        </div>
+                        <InputError
+                            message={
+                                erroDaLinha(errors, index) ??
+                                (emCentavos(item.desconto ?? 0) > subtotalCentavos
+                                    ? 'O desconto não pode ser maior que o total do item.'
+                                    : undefined)
+                            }
+                            className="mt-1"
+                        />
                     </div>
                 );
             })}

@@ -29,6 +29,7 @@ export function somarProduto(itens: VendaItemRascunho[], produto: ProdutoParaVen
                 produto: { id: produto.id, nome: produto.nome },
                 quantidade: quantidadeTexto(delta),
                 valor_unitario: Number(produto.preco_venda),
+                desconto: null,
             },
         ];
     }

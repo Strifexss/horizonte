@@ -154,7 +154,7 @@ class VendaRepository extends AbstractRepository implements VendaRepositoryInter
             ->selectRaw('produto.id as produto_id')
             ->selectRaw('produto.nome as produto')
             ->selectRaw('SUM(venda_item.quantidade) as quantidade')
-            ->selectRaw('SUM(venda_item.valor_total) as receita')
+            ->selectRaw('SUM(venda_item.valor_total - venda_item.desconto - venda_item.desconto_rateado) as receita')
             ->groupBy('produto.id', 'produto.nome')
             ->get();
     }

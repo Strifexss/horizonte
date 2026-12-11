@@ -21,6 +21,7 @@ class VendaResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'total' => number_format((float) $this->total, 2, '.', ''),
+            'desconto' => number_format((float) $this->desconto, 2, '.', ''),
             'total_pago' => number_format($totalPago, 2, '.', ''),
             'data_venda' => $this->data_venda?->toIso8601String(),
             'observacao' => $this->observacao,
@@ -35,6 +36,8 @@ class VendaResource extends JsonResource
                 'quantidade' => rtrim(rtrim(number_format((float) $item->quantidade, 3, '.', ''), '0'), '.'),
                 'valor_unitario' => number_format((float) $item->valor_unitario, 2, '.', ''),
                 'valor_total' => number_format((float) $item->valor_total, 2, '.', ''),
+                'desconto' => number_format((float) $item->desconto, 2, '.', ''),
+                'desconto_rateado' => number_format((float) $item->desconto_rateado, 2, '.', ''),
             ])->values(),
             'pagamentos' => $this->pagamentos->map(fn (VendaPagamento $pagamento): array => [
                 'id' => $pagamento->id,

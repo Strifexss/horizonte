@@ -40,6 +40,7 @@ class StoreVendaRequest extends FormRequest
                     })),
             ],
             'observacao' => ['nullable', 'string', 'max:1000'],
+            'desconto' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'atualizar_preco_produto_ids' => ['nullable', 'array'],
             'atualizar_preco_produto_ids.*' => ['integer'],
             'itens' => ['required', 'array', 'min:1'],
@@ -50,6 +51,7 @@ class StoreVendaRequest extends FormRequest
             ],
             'itens.*.quantidade' => ['required', 'numeric', 'gt:0', 'max:9999999.999'],
             'itens.*.valor_unitario' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
+            'itens.*.desconto' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'pagamentos' => ['present', 'array'],
             'pagamentos.*.forma_pagamento_id' => [
                 'required',
@@ -76,6 +78,8 @@ class StoreVendaRequest extends FormRequest
             'itens.*.produto_id.exists' => 'Produto não encontrado.',
             'itens.*.quantidade.gt' => 'A quantidade precisa ser maior que zero.',
             'itens.*.valor_unitario.gt' => 'O valor unitário precisa ser maior que zero.',
+            'desconto.min' => 'O desconto não pode ser negativo.',
+            'itens.*.desconto.min' => 'O desconto do item não pode ser negativo.',
             'pagamentos.*.forma_pagamento_id.exists' => 'Forma de pagamento inválida ou inativa.',
             'pagamentos.*.valor.gt' => 'O valor do pagamento precisa ser maior que zero.',
         ];

@@ -1,0 +1,9 @@
+Hardening (2026-12-11) — teste em tela Completa + revisão independente
+
+App local http://127.0.0.1:8080 (SQLite, VerificacaoVisualSeeder + Suco de Laranja e conta Caixa locais).
+Desktop 1280: Nova Venda com X-Burger R$ 32,90 com 10% de desconto no item (converteu para R$ 3,29, líquido R$ 29,61) + Suco R$ 10,00 + desconto da venda R$ 5,00 → total R$ 34,61. Fechou no Pix, listagem mostrou R$ 34,61 Fechada, leitura mostrou os descontos, Extrato mostrou a receita de R$ 34,61. Console sem erros (exceto ERR_TUNNEL de recurso externo da VM, alheio ao app).
+Celular 390: listagem, catálogo etapa 1 e etapa 2 com campo Desconto da venda (alternância R$/% 44px). Console sem erros.
+Persistência conferida no banco: venda total=34.61 desconto=5.00 fechada; item X-Burger bruto=32.90 desconto=3.29 rateado=3.74; Suco bruto=10.00 rateado=1.26; soma do rateio = 5.00 exata; 1 receita.
+Prints: ~/workspace/horizonte-desconto/prints/01..08.
+Revisão independente (somente leitura): achados corrigidos — total zero no front (conta/pagamento fantasma), desconto null no DTO, overflow do rateio (bcmath), 1 centavo em quantidade fracionada, troca de produto zerando desconto, rótulo da leitura, subtotal bruto, altura do MoneyInput no celular. Regressões cobertas em VendaDescontoTest (11 testes).
+Checks finais: composer check 384 passed (3605 assertions); npm run check passou.

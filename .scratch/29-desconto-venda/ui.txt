@@ -1,0 +1,3 @@
+UI — desconto na venda e no item
+Arquivos: resources/js/components/vendas/VendaDescontoCampo.tsx (novo, alternância R$/% com conversão %→valor), VendaItensEditor.tsx (campo por linha + líquido da linha), VendaModal.tsx (campo desconto da venda desktop/celular, totais líquidos, payload, leitura), VendaResumo.tsx (subtotal/descontos/total), types.ts, itensDaVenda.ts.
+Estados: padrão sem desconto (campo vazio), % digitado convertendo, valor digitado, desconto inválido bloqueia salvar com mensagem, leitura de venda fechada com descontos. Alvos de toque do alternador 44px no celular (max-md).

@@ -1,0 +1,4 @@
+Entrega (2026-12-11)
+CONTEXT.md ganhou o termo Desconto. Issue #29; troco/parcelamento seguem na #25.
+Publicação: push na feature + PR feature→master para aprovação do Matheus, sem merge.
+Limpeza dos artefatos de trabalho fica para depois da aprovação da entrega (gate do harness); .feature permanece.

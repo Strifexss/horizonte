@@ -1,0 +1,8 @@
+Spec — Red válido (2026-12-11)
+
+Comando: php artisan test --compact --filter=VendaDesconto
+Resultado: 9 testes, 9 falhando, 15 assertions, 1.47s.
+
+Motivo certo: o desconto ainda não existe — payload `desconto`/`itens.*.desconto` é ignorado (total continua bruto, tetos não rejeitam, rateio não grava, venda de 100% não fecha, ranking soma bruto/venda não fecha). Sem erro de sintaxe, ambiente ou factory.
+
+Cenários em desconto-venda.feature; testes em tests/Feature/VendaDescontoTest.php.

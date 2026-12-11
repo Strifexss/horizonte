@@ -28,6 +28,7 @@ class Venda extends Model
     protected $fillable = [
         'status',
         'total',
+        'desconto',
         'data_venda',
         'observacao',
         'usuario_id',
@@ -43,6 +44,7 @@ class Venda extends Model
             'id' => 'integer',
             'status' => 'string',
             'total' => 'decimal:2',
+            'desconto' => 'decimal:2',
             'data_venda' => 'datetime',
             'usuario_id' => 'integer',
             'cliente_id' => 'integer',
